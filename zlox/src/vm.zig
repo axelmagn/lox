@@ -1,6 +1,7 @@
 const std = @import("std");
 const global = @import("global.zig");
 const debug = @import("debug.zig");
+const compiler = @import("compiler.zig");
 const Chunk = @import("chunk.zig").Chunk;
 const OpCode = @import("chunk.zig").OpCode;
 const Value = @import("value.zig").Value;
@@ -30,10 +31,8 @@ pub fn init() void {
 }
 pub fn deinit() void {}
 
-pub fn interpret(chunk: *Chunk) !void {
-    vm.chunk = chunk;
-    vm.ip = vm.chunk.code.ptr;
-    return run();
+pub fn interpret(source: [:0]const u8) InterpretError!void {
+    compiler.compile(source) catch { return InterpretError.compile_error; };
 }
 
 pub fn push(value: Value) void {

@@ -12,32 +12,55 @@ pub fn main(init: std.process.Init) !u8 {
     vm.init();
     defer vm.deinit();
 
-    var chunk: Chunk = .init();
-    defer chunk.deinit();
-
-    var constant = try chunk.add_constant(1.2);
-    try chunk.write_op(.constant, 123);
-    try chunk.write_byte(constant, 123);
-
-    constant = try chunk.add_constant(3.4);
-    try chunk.write_op(.constant, 123);
-    try chunk.write_byte(constant, 123);
-
-    try chunk.write_op(.add, 123);
-
-    constant = try chunk.add_constant(5.6);
-    try chunk.write_op(.constant, 123);
-    try chunk.write_byte(constant, 123);
-
-    try chunk.write_op(.divide, 123);
-    try chunk.write_op(.negate, 123);
-
-    try chunk.write_op(.@"return", 123);
-
-    try debug.disassemble_chunk(chunk, "test chunk");
-    try global.stdout().print("-- RUNNING --\n", .{});
-    _ = try vm.interpret(&chunk);
-
+    const args = try init.minimal.args.toSlice(global.arena());
+    switch (args.len) {
+        1 => try repl(),
+        2 => try run_file(args[1]),
+        else => {
+            try global.stderr().print("Usage: zlox [path]\n", .{});
+            try global.stderr().flush();
+            std.process.exit(64);
+        },
+    }
     try global.flush();
     return 0;
+}
+
+fn repl() !void {
+    var buf: [1024]u8 = undefined;
+    const stdout = global.stdout();
+    const stdin = global.stdin();
+    while (true) {
+        try stdout.print("> ", .{});
+        try stdout.flush();
+
+        if (try stdin.takeDelimiter('\n')) |stdin_line| {
+            const len = stdin_line.len;
+            std.mem.copyForwards(u8, buf[0..len], stdin_line);
+            buf[len] = 0;
+            const line: [:0]u8 = buf[0..len:0];
+            try vm.interpret(line);
+        } else {
+            try stdout.print("\n", .{});
+            try stdout.flush();
+            break;
+        }
+    }
+}
+
+fn run_file(path: []const u8) !void {
+    const source = try read_file(path);
+    vm.interpret(source) catch |err| {
+        switch (err) {
+            error.compile_error => std.process.exit(65),
+            error.runtime_error => std.process.exit(75),
+        }
+    };
+}
+
+fn read_file(path: []const u8) ![:0]u8 {
+    const io = global.io();
+    const arena = global.arena();
+    const buf = std.Io.Dir.cwd().readFileAllocOptions(io, path, arena, .unlimited, .of(u8), 0);
+    return buf;
 }
