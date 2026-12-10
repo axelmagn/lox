@@ -32,7 +32,18 @@ pub fn init() void {
 pub fn deinit() void {}
 
 pub fn interpret(source: [:0]const u8) InterpretError!void {
-    compiler.compile(source) catch { return InterpretError.compile_error; };
+    var chunk: Chunk = .init();
+    defer chunk.deinit();
+
+    compiler.compile(source, &chunk) catch return error.compile_error;
+
+    vm.chunk = &chunk;
+    vm.ip = vm.chunk.code.ptr;
+
+    global.stdout().print("\n== run ==", .{}) catch unreachable;
+    global.stdout().flush() catch unreachable;
+    run() catch return error.runtime_error;
+
 }
 
 pub fn push(value: Value) void {
