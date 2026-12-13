@@ -34,7 +34,7 @@ pub const Chunk = struct {
     }
 
     pub fn op(chunk: Chunk, offset: usize) OpCode {
-        return @enumFromInt(chunk.code[offset]);
+        return @fromBackingInt(@intCast(chunk.code[offset]));
     }
 
     pub fn grow(chunk: *Chunk) !void {
@@ -58,7 +58,7 @@ pub const Chunk = struct {
     }
 
     pub fn write_op(chunk: *Chunk, op_: OpCode, line: u32) !void {
-        try write_byte(chunk, @intFromEnum(op_), line);
+        try write_byte(chunk, @backingInt(op_), line);
     }
 
     pub fn add_constant(chunk: *Chunk, value: Value) !u8 {
@@ -70,10 +70,17 @@ pub const Chunk = struct {
 
 pub const OpCode = enum(u8) {
     constant,
+    nil,
+    true,
+    false,
+    equal,
+    greater,
+    less,
     add,
     subtract,
     multiply,
     divide,
+    not,
     negate,
     @"return",
     _,

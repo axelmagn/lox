@@ -26,8 +26,15 @@ pub fn disassemble_instruction(chunk: Chunk, offset: usize) !usize {
     const op = chunk.op(offset);
     return switch (op) {
         .constant => constant_instruction(op, chunk, offset),
+        .nil,
+        .true,
+        .false,
         .@"return",
+        .greater,
+        .less,
+        .equal,
         .add,
+        .not,
         .subtract,
         .multiply,
         .divide,

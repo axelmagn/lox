@@ -2,7 +2,33 @@ const std = @import("std");
 const global = @import("global.zig");
 const mem = @import("memory.zig");
 
-pub const Value = f64;
+// pub const Value = f64;
+pub const Value = union(enum) {
+    nil,
+    bool: bool,
+    number: f64,
+};
+
+pub fn bool_val(value: bool) Value {
+    return .{ .bool = value };
+}
+
+pub fn number_val(value: f64) Value {
+    return .{ .number = value };
+}
+
+pub fn values_equal(a: Value, b: Value) bool {
+    return std.meta.eql(a, b);
+}
+
+pub fn as_number(value: Value) f64 {
+    return switch (value) {
+        .nil => 0,
+        .bool => if (value.bool) 1 else 0,
+        .number => value.number,
+    };
+}
+
 pub const ValueArray = struct {
     count: usize,
     values: []Value,
@@ -43,5 +69,5 @@ pub const ValueArray = struct {
 };
 
 pub fn print(value: Value) !void {
-    try global.stdout().print("{d}", .{value});
+    try global.stdout().print("{any}", .{value});
 }
